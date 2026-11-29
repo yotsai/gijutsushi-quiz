@@ -2038,6 +2038,10 @@ function wireBackup(p) {
 
 function renderDataManager() {
   let items = "";
+  Object.keys(READ_IMP).sort().forEach(function (k) {
+    items += '<div class="impitem"><span>' + READ_IMP[k].label + '（答案を読む）</span><span class="n2">' +
+      (READ_IMP[k].items || []).length + '問</span><button data-rdel="' + k + '">削除</button></div>';
+  });
   Object.keys(IMPORTED).sort().forEach(function (k) {
     const d = IMPORTED[k];
     items += '<div class="impitem"><span>' + d.label + '</span><span class="n2">' +
@@ -2058,6 +2062,14 @@ function renderDataManager() {
     'ブラウザのデータを消すと再読み込みが必要になります。</p></div>';
 }
 function wireDataManager(p) {
+  p.querySelectorAll("[data-rdel]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!confirm(READ_IMP[b.dataset.rdel].label + " を削除します。よろしいですか。")) return;
+      delete READ_IMP[b.dataset.rdel];
+      try { localStorage.setItem(RIKEY, JSON.stringify(READ_IMP)); } catch (e) {}
+      renderHistory();
+    });
+  });
   const f = p.querySelector("#impFile");
   const msg = p.querySelector("#impMsg");
   if (f) f.addEventListener("change", function () {
@@ -2075,7 +2087,9 @@ function wireDataManager(p) {
         if (e2) { msg.className = "impmsg ng"; msg.textContent = e2; return; }
         READ_IMP[d.id] = { label: d.label, items: d.items, guides: Array.isArray(d.guides) ? d.guides : [] };
         try { localStorage.setItem(RIKEY, JSON.stringify(READ_IMP)); } catch (e) { msg.className = "impmsg ng"; msg.textContent = "端末の保存領域が足りません"; return; }
-        msg.className = "impmsg ok"; msg.textContent = d.label + " を " + d.items.length + "問 読み込みました（「答案を読む」タブに出ます）";
+        renderHistory();
+        const m3 = document.getElementById("impMsg");
+        if (m3) { m3.className = "impmsg ok"; m3.textContent = d.label + " を " + d.items.length + "問 読み込みました（「答案を読む」タブに出ます）"; }
         return;
       }
       const err = validateImport(d) || applyImport(d);
@@ -2429,7 +2443,7 @@ function renderReading() {
     imp.map(itemHtml).join("") +
     '<h3 class="rdsec">想定問題（自作）</h3>' +
     READ.items.map(itemHtml).join("") +
-    readImportHtml();
+    '<p class="rdimpnote">過去問のファイルの読み込み・削除は「履歴」タブの「過去問データの読み込み」から行います。</p>';
   function itemHtml(it) {
       const d = log[it.id];
       return '<details class="rd" data-id="' + it.id + '"><summary><span class="rdk">' + it.kind + '</span> ' + it.id + '　' + it.title +
@@ -2440,7 +2454,6 @@ function renderReading() {
         fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
-  wireReadImport(p);
   if (TTS_OK) {
     const rate = ttsRate();
     p.querySelector(".rdh").insertAdjacentHTML("afterend", '<div class="rdttsrate">読み上げの速さ ' +
