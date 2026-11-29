@@ -80,7 +80,7 @@ items = []
 for k, (title, body) in qs.items():
     a = rd('骨子と解答例/%s_解答例.md' % k)
     ans = a.split('## 答案', 1)[1].split('## 欄外メモ', 1)[0].strip()
-    memo = a.split('## 欄外メモ', 1)[1]
+    memo = a.split('## 欄外メモ', 1)[1].split('\n## 改訂v4', 1)[0]   # 改訂の作業記録はアプリに出さない
     # 出典の列挙（カードのファイル名と項目）はアプリでは省く
     memo = re.sub(r'^- 使った事実と出典：.*?(?=^- )', '', memo, flags=re.S | re.M).strip()
     # 「Ⅰ-Aと同じ」の設問を展開しない（問題文はそのまま）
