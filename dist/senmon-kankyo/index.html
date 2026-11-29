@@ -4675,6 +4675,15 @@ function wireDataManager(p) {
       try { d = JSON.parse(r.result); } catch (e) {
         msg.className = "impmsg ng"; msg.textContent = "JSONとして読めませんでした"; return;
       }
+      // 「答案を読む」用のファイル（過去問の問題文・解答例・ガイド）をこちらで選んでも、同じように読み込む
+      if (d && d.type === "reading") {
+        const e2 = validateReadImport(d);
+        if (e2) { msg.className = "impmsg ng"; msg.textContent = e2; return; }
+        READ_IMP[d.id] = { label: d.label, items: d.items, guides: Array.isArray(d.guides) ? d.guides : [] };
+        try { localStorage.setItem(RIKEY, JSON.stringify(READ_IMP)); } catch (e) { msg.className = "impmsg ng"; msg.textContent = "端末の保存領域が足りません"; return; }
+        msg.className = "impmsg ok"; msg.textContent = d.label + " を " + d.items.length + "問 読み込みました（「答案を読む」タブに出ます）";
+        return;
+      }
       const err = validateImport(d) || applyImport(d);
       if (err) { msg.className = "impmsg ng"; msg.textContent = err; return; }
       renderHistory();   // 描き直しで古いメッセージ欄は消えるので、新しい方に出す
