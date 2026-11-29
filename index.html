@@ -750,6 +750,7 @@
 .priB { background: rgba(111,193,176,.25); }
 .priC { background: rgba(127,127,127,.25); }
 .rdimpnote { font-size: 13px; opacity: .75; margin: 18px 0 8px; }
+.rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
 </style>
 
 <div class="wrap">
@@ -5998,8 +5999,8 @@ function wireDataManager(p) {
       if (d && d.type === "reading") {
         const e2 = validateReadImport(d);
         if (e2) { msg.className = "impmsg ng"; msg.textContent = e2; return; }
-        READ_IMP[d.id] = { label: d.label, items: d.items, guides: Array.isArray(d.guides) ? d.guides : [] };
-        try { localStorage.setItem(RIKEY, JSON.stringify(READ_IMP)); } catch (e) { msg.className = "impmsg ng"; msg.textContent = "端末の保存領域が足りません"; return; }
+        const e3 = saveReadImport(d);
+        if (e3) { msg.className = "impmsg ng"; msg.textContent = e3; return; }
         renderHistory();
         const m3 = document.getElementById("impMsg");
         if (m3) { m3.className = "impmsg ok"; m3.textContent = d.label + " を " + d.items.length + "問 読み込みました（「答案を読む」タブに出ます）"; }
@@ -6322,6 +6323,13 @@ function readLog() { try { return JSON.parse(localStorage.getItem(RKEY)) || {}; 
 const RIKEY = SPFX + "readimp_v1";
 let READ_IMP = {};
 try { READ_IMP = JSON.parse(localStorage.getItem(RIKEY) || "{}") || {}; } catch (e) { READ_IMP = {}; }
+// 「答案を読む」用ファイルの保存。問題用紙の画像（pages）は容量が大きいので IndexedDB に分けて置く
+function saveReadImport(d) {
+  const pages = d.pages || {};
+  Object.keys(pages).forEach(function (k) { IMGDB.put(SPFX + "rdpg:" + k, pages[k]).catch(function () {}); });
+  READ_IMP[d.id] = { label: d.label, items: d.items, guides: Array.isArray(d.guides) ? d.guides : [] };
+  try { localStorage.setItem(RIKEY, JSON.stringify(READ_IMP)); return null; } catch (e) { return "端末の保存領域が足りません"; }
+}
 function readImpItems() {
   const out = [];
   Object.keys(READ_IMP).sort().reverse().forEach(function (k) { (READ_IMP[k].items || []).forEach(function (it) { out.push(it); }); });
@@ -6362,11 +6370,23 @@ function renderReading() {
       return '<details class="rd" data-id="' + it.id + '"><summary><span class="rdk">' + it.kind + '</span> ' + it.id + '　' + it.title +
         (d ? ' <span class="rdok">✓ ' + d.slice(5).replace("-", "/") + '</span>' : '') + '</summary>' +
         '<div class="rdq">' + it.q + '</div>' +
+        (it.pg && it.pg.length ? '<details class="rdf pg" data-pg="' + it.pg.join(",") + '"><summary>原文（技術士会の問題用紙）</summary><div class="rdb"></div></details>' : '') +
         (TTS_OK ? '<div class="rdtts"><button type="button" data-say="q">🔊 問題</button><button type="button" data-say="sk">🔊 骨子</button><button type="button" data-say="ans">🔊 解答例</button><button type="button" data-say="all">🔊 全部続けて</button><button type="button" data-say="stop">■ 止める</button></div>' : '') +
         '<p class="rdstep">ここで一度止まって、自分なら課題をどの観点3つで切るかを考える。</p>' +
         fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
+  p.querySelectorAll(".rdf.pg").forEach(function (det) {
+    det.addEventListener("toggle", function () {
+      if (!det.open || det.dataset.loaded) return;
+      det.dataset.loaded = "1";
+      const box = det.querySelector(".rdb");
+      det.dataset.pg.split(",").forEach(function (k) {
+        const img = document.createElement("img"); img.className = "rdfig"; img.alt = "問題用紙 " + k; box.appendChild(img);
+        IMGDB.get(SPFX + "rdpg:" + k).then(function (v) { if (v) img.src = v; else img.alt = "画像が見つかりません（ファイルを読み込み直してください）"; });
+      });
+    });
+  });
   if (TTS_OK) {
     const rate = ttsRate();
     p.querySelector(".rdh").insertAdjacentHTML("afterend", '<div class="rdttsrate">読み上げの速さ ' +

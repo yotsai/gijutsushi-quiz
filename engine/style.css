@@ -729,3 +729,4 @@
 .priB { background: rgba(111,193,176,.25); }
 .priC { background: rgba(127,127,127,.25); }
 .rdimpnote { font-size: 13px; opacity: .75; margin: 18px 0 8px; }
+.rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
