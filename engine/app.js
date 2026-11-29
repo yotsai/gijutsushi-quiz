@@ -2376,7 +2376,7 @@ function renderTopics() {
   p.dataset.done = "1";
 }
 
-/* ---------- 答案を読む（二次：想定問題・Claudeの骨子・解答例） ---------- */
+/* ---------- 答案を読む（二次：想定問題・骨子の例・解答例） ---------- */
 /* 読む順番：問題文 → 自分で観点を3つ考える → 骨子と比べる → 解答例 → 欄外メモ。答えを先に見ないよう、骨子から下は折りたたむ */
 const READ = typeof NJ_READ !== "undefined" ? NJ_READ : null;
 const RKEY = SPFX + "read_v1";
@@ -2409,16 +2409,16 @@ function renderReading() {
     '<h2 class="rdh">問題と解答例（' + all.length + '問・読んだ ' + done + '問）</h2>' +
     '<div class="rdlede"><b>読み方（1問15分）</b><br>' +
       '① 問題文だけ読み、自分なら課題をどの観点3つで切るか考える<br>' +
-      '② 「骨子」を開いて自分の観点と比べる<br>' +
+      '② 「骨子の例」を開いて自分の観点と比べる<br>' +
       '③ 「解答例」を読む。設問の言葉をそのまま見出しにしているところ・観点の明記・最重要の理由に注目<br>' +
       '④ 「欄外メモ」で、自分の業務に置き換えられる箇所を1つ決める<br>' +
-      '<small>Claudeが作った予想問題と手本です。実際の出題ではなく、A評価の保証もありません。</small></div>' +
+      '<small>想定問題は自作の予想で、実際の出題ではありません。骨子と解答例は手本で、A評価の保証はありません。</small></div>' +
     (READ.trend ? fold("guide", "出題傾向と対策（令和元〜8年度の分析）", READ.trend, false) : "") +
     Object.keys(READ_IMP).sort().map(function (k) { return (READ_IMP[k].guides || []).map(function (g) { return fold("guide", g.title, g.html, false); }).join(""); }).join("") +
     fold("city", "答案で使い回す架空の市（A市）", READ.city, false) +
     (imp.length ? '<h3 class="rdsec">過去問（この端末に読み込んだもの）</h3>' : '') +
     imp.map(itemHtml).join("") +
-    '<h3 class="rdsec">想定問題（Claude作成）</h3>' +
+    '<h3 class="rdsec">想定問題（自作）</h3>' +
     READ.items.map(itemHtml).join("") +
     readImportHtml();
   function itemHtml(it) {
@@ -2428,7 +2428,7 @@ function renderReading() {
         '<div class="rdq">' + it.q + '</div>' +
         (TTS_OK ? '<div class="rdtts"><button type="button" data-say="q">🔊 問題</button><button type="button" data-say="sk">🔊 骨子</button><button type="button" data-say="ans">🔊 解答例</button><button type="button" data-say="all">🔊 全部続けて</button><button type="button" data-say="stop">■ 止める</button></div>' : '') +
         '<p class="rdstep">ここで一度止まって、自分なら課題をどの観点3つで切るかを考える。</p>' +
-        fold("sk", "Claudeの骨子", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
+        fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
   wireReadImport(p);
