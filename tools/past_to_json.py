@@ -10,6 +10,7 @@ src, dst, years = sys.argv[1], sys.argv[2], sys.argv[3:]
 code = open(os.path.join(os.path.dirname(__file__), "practice_to_js.py"), encoding="utf-8").read().split("# 問題文：")[0]
 ns = {"sys": sys}; sys_argv = sys.argv; sys.argv = ["x", src, dst]; exec(code, ns); sys.argv = sys_argv
 md2html = ns["md2html"]
+tidy_skeleton = ns["tidy_skeleton"]
 KIND = lambda k: '必須Ⅰ' if k.startswith('Ⅰ') else ('選択Ⅱ-1' if k.startswith('Ⅱ-1') else ('選択Ⅱ-2' if k.startswith('Ⅱ-2') else '選択Ⅲ'))
 items = []
 for y in years:
@@ -32,7 +33,7 @@ for y in years:
             m = re.search(r'<p>(［図：.*?］)</p>', qh, re.S)
             tag = '<img class="rdfig" src="' + uri + '" alt="' + (_h.escape(re.sub(r'<[^>]+>', '', m.group(1))) if m else "図") + '">'
             qh = qh.replace(m.group(0), tag) if m else qh + tag
-        items.append({"id": y + " " + k, "kind": KIND(k), "title": title, "q": qh, "sk": md2html(sec('骨子')),
+        items.append({"id": y + " " + k, "kind": KIND(k), "title": title, "q": qh, "sk": md2html(tidy_skeleton(sec('骨子'))),
                       "ans": md2html(ans), "memo": md2html(memo)})
 order = {"必須Ⅰ": 0, "選択Ⅱ-2": 1, "選択Ⅲ": 2, "選択Ⅱ-1": 3}
 items.sort(key=lambda x: (-int(x["id"][1:].split()[0]), order[x["kind"]], x["id"]))

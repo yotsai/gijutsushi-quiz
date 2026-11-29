@@ -12,6 +12,34 @@ def inline(s):
     s = re.sub(r'([^\s、。（）「」]+?)(?:_[^\s、。（）「」]*)?\.md', r'\1', s)   # ファイル名は拡張子と枝番を落とす（想定問題_10問.md→想定問題）
     return s
 
+def tidy_skeleton(md):
+    """骨子の「／」区切りと「①②③」の連続を、1項目1行の箇条書きに分ける（スマホで読みやすく）"""
+    out = []
+    for line in md.split('\n'):
+        m = re.match(r'^(\s*)([-*]|\d+\.)\s+(.*)', line)
+        if not m:
+            out.append(line); continue
+        ind, body = m.group(1), m.group(3)
+        # 「解決策3つ：①…②…」のような丸数字の並びを分ける。①が出てくる位置より後ろだけ分け、「最重要＝③」のような単独の丸数字は分けない
+        i1 = body.find('①')
+        if i1 >= 0 and '②' in body[i1:]:
+            head, tail = body[:i1], body[i1:]
+            tail = re.sub(r'\s*(?=[②③④⑤⑥⑦⑧⑨])', '／', tail)
+            body = head + '／' + tail if head.strip() else tail
+        parts = [t.strip() for t in body.split('／') if t.strip()]
+        if len(parts) <= 1:
+            out.append(line); continue
+        # 先頭が「〜3つ：最初の項目」の形なら、見出しと項目に分ける
+        first = parts[0]
+        j = first.rfind('：')
+        if 0 <= j < len(first) - 1 and re.search(r'(つ|策|課題|リスク|懸念)[^：]*：$', first[:j + 1]):
+            out.append(ind + '- ' + first[:j + 1]); parts[0] = first[j + 1:]; rest = parts
+        else:
+            out.append(ind + '- ' + first); rest = parts[1:]
+        for t in rest:
+            out.append(ind + '  - ' + t)
+    return '\n'.join(out)
+
 def md2html(md):
     """見出し・箇条書き（入れ子）・番号つき・段落・コードブロックだけを扱う簡易変換"""
     out, para, in_code, code = [], [], False, []
@@ -56,7 +84,7 @@ for k, (title, body) in qs.items():
     memo = re.sub(r'^- 使った事実と出典：.*?(?=^- )', '', memo, flags=re.S | re.M).strip()
     # 「Ⅰ-Aと同じ」の設問を展開しない（問題文はそのまま）
     items.append({"id": k, "kind": KIND(k), "title": title,
-                  "q": md2html(body), "sk": md2html(sk.get(k, '')), "ans": md2html(ans), "memo": md2html(memo)})
+                  "q": md2html(body), "sk": md2html(tidy_skeleton(sk.get(k, ''))), "ans": md2html(ans), "memo": md2html(memo)})
 order = ['Ⅱ-2-A', 'Ⅰ-D', 'Ⅲ-A']   # 仕事に近い順に先頭へ
 items.sort(key=lambda x: (order.index(x['id']) if x['id'] in order else 9, x['id']))
 with open(dst, 'w', encoding='utf-8') as f:
