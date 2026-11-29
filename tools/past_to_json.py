@@ -64,6 +64,6 @@ for fn, t in (('本番の進め方.md', '本番の進め方・答案のルール
         guides.append({"title": t, "html": md2html('## ' + body[1]) if len(body) > 1 else md2html(body[0])})
 import base64 as _b64
 for x in PAGES: PAGES[x] = "data:image/jpeg;base64," + _b64.b64encode(open(os.path.join(PGDIR, x + '.jpg'), 'rb').read()).decode()
-json.dump({"type": "reading", "guides": guides, "pages": PAGES, "id": "past_" + "_".join(years), "label": "過去問 " + "・".join(years) + "（問題文は日本技術士会）",
+json.dump({"type": "reading", "guides": guides, "pages": PAGES, "id": "past_nijishi", "label": "過去問 " + years[-1] + "〜" + years[0] + "（問題文は日本技術士会）",
            "items": items}, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
 print(len(items), "items ->", dst)
