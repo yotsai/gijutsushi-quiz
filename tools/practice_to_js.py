@@ -70,11 +70,12 @@ qs = {}
 for m in re.finditer(r'^### (\S+) (.*?)\n(.*?)(?=^### |^## |\Z)', qmd, re.S | re.M):
     qs[m.group(1)] = (m.group(2).strip(), m.group(3).strip())
 # 骨子：## 見出しごと
-smd = rd('骨子と解答例/00_Claudeの骨子_10問.md')
+import glob as _g
+smd = '\n'.join(open(f, encoding='utf-8').read() for f in sorted(_g.glob(os.path.join(src, '骨子と解答例', '00_*骨子*.md'))))
 sk = {}
 for m in re.finditer(r'^## (\S+) (.*?)\n(.*?)(?=^## |^---|\Z)', smd, re.S | re.M):
     sk[m.group(1)] = m.group(3).strip()
-KIND = lambda k: '必須Ⅰ' if k.startswith('Ⅰ') else ('選択Ⅱ-2' if k.startswith('Ⅱ') else '選択Ⅲ')
+KIND = lambda k: '必須Ⅰ' if k.startswith('Ⅰ') else ('選択Ⅱ-1' if k.startswith('Ⅱ-1') else ('選択Ⅱ-2' if k.startswith('Ⅱ') else '選択Ⅲ'))
 items = []
 for k, (title, body) in qs.items():
     a = rd('骨子と解答例/%s_解答例.md' % k)
@@ -85,8 +86,8 @@ for k, (title, body) in qs.items():
     # 「Ⅰ-Aと同じ」の設問を展開しない（問題文はそのまま）
     items.append({"id": k, "kind": KIND(k), "title": title,
                   "q": md2html(body), "sk": md2html(tidy_skeleton(sk.get(k, ''))), "ans": md2html(ans), "memo": md2html(memo)})
-order = ['Ⅱ-2-A', 'Ⅰ-D', 'Ⅲ-A']   # 仕事に近い順に先頭へ
-items.sort(key=lambda x: (order.index(x['id']) if x['id'] in order else 9, x['id']))
+KORD = {'必須Ⅰ': 0, '選択Ⅱ-1': 1, '選択Ⅱ-2': 2, '選択Ⅲ': 3}   # 試験の科目順に並べる
+items.sort(key=lambda x: (KORD[x['kind']], x['id']))
 with open(dst, 'w', encoding='utf-8') as f:
     f.write('/* 自動生成（tools/practice_to_js.py）。元＝career-master/research/gijutsushi-cards/practice/。自作の想定問題・骨子・解答例 */\n')
     # 本番の進め方・書き方ガイドは市販書籍から学んだ内容を含むので公開版には入れない（past_to_json.py の非公開ファイルに入れる）
