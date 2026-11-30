@@ -743,6 +743,37 @@
 .priC { background: rgba(127,127,127,.25); }
 .rdimpnote { font-size: 13px; opacity: .75; margin: 18px 0 8px; }
 .rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
+
+.rdplan { font-size: 14px; line-height: 1.7; padding: 12px 14px; border-radius: 12px; background: rgba(224,160,64,.12); margin: 6px 0 8px; }
+.rdyr { font-size: 15px; margin: 18px 0 2px; }
+.rdgrp { font-size: 13px; line-height: 1.6; margin: 14px 0 0; padding: 8px 10px; border-left: 3px solid #6fc1b0; background: rgba(111,193,176,.08); border-radius: 0 8px 8px 0; }
+.rdgoal { font-weight: 700; }
+
+.write .rdb { padding-top: 4px; }
+.wnote { font-size: 13px; opacity: .75; margin: 0 0 8px; }
+.wlab { font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
+.wcnt { font-weight: 400; opacity: .75; margin-left: 6px; }
+.wta { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.7; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; resize: vertical; }
+.wcon { margin-bottom: 6px; }
+.wcrow { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 6px; margin: 4px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.25); }
+.wcrow.warn { border-color: #e0a040; background: rgba(224,160,64,.12); }
+.wcrow.warn::after { content: "懸念事項と対応策も書く"; font-size: 12px; color: #e0a040; }
+.wci { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; }
+.wtot { font-size: 13px; margin: 8px 0; }
+.wtot.over { color: #e06060; font-weight: 700; }
+.wbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.wbtns button, .slrow button { border: 1px solid #6fc1b0; background: transparent; color: inherit; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; }
+.wbtns .wcopy { background: #6fc1b0; color: #10302a; font-weight: 700; }
+.wmsg { font-size: 13px; color: #6fc1b0; }
+.wsaved { font-size: 12px; opacity: .6; margin-bottom: 10px; }
+.slog { font-size: 14px; line-height: 1.6; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(111,193,176,.5); margin-bottom: 12px; }
+.slog small { opacity: .7; }
+.slbar { height: 6px; border-radius: 3px; background: rgba(127,127,127,.2); margin: 6px 0; overflow: hidden; }
+.slbar span { display: block; height: 100%; background: #6fc1b0; }
+.slrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.slrow select, .slrow input { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; }
+.slrow input { width: 4.5em; }
+.slrow .ghost { border-color: rgba(127,127,127,.4); opacity: .8; }
 </style>
 
 <div class="wrap">
@@ -2910,9 +2941,10 @@ function diagnosisText() {
 /* ---------- 学習データのバックアップ（機種変更・URL移行用） ---------- */
 function exportStudyData() {
   const nh = Object.keys(HIST).length, nn = Object.keys(NOTES).length;
-  if (!nh && !nn) return null;
+  if (!nh && !nn && !Object.keys(DRAFTS).length && !SLOG.length) return null;
   const d = { app: "gijutsushi-quiz", kind: "study-data", v: 1,
-              exported: new Date().toISOString(), history: HIST, notes: NOTES, mocks: MOCKS, daily: DAILY, examDay: ymd(EXAM_DAY) };
+              exported: new Date().toISOString(), history: HIST, notes: NOTES, mocks: MOCKS, daily: DAILY, examDay: ymd(EXAM_DAY),
+              drafts: DRAFTS, studylog: SLOG };
   const t = new Date();
   const pad = function (x) { return String(x).padStart(2, "0"); };
   const a = document.createElement("a");
@@ -2977,6 +3009,22 @@ function mergeStudyData(d) {
       });
     });
     saveDaily();
+  }
+  // 答案の下書き：あとから書いた方を残す／学習時間：記録した時刻（t）が同じものは1回だけ入れる
+  if (d.drafts && typeof d.drafts === "object") {
+    Object.keys(d.drafts).forEach(function (k) {
+      const r = d.drafts[k]; if (!r || !Array.isArray(r.p) || typeof r.t !== "number") return;
+      if (!DRAFTS[k] || r.t > (DRAFTS[k].t || 0)) DRAFTS[k] = { p: r.p.map(String), c: Array.isArray(r.c) ? r.c : [], t: r.t };
+    });
+    saveDrafts();
+  }
+  if (Array.isArray(d.studylog)) {
+    d.studylog.forEach(function (r) {
+      if (!r || typeof r.t !== "number" || typeof r.m !== "number" || !/^\d{4}-\d{2}-\d{2}$/.test(r.d)) return;
+      if (SLOG.some(function (x) { return x.t === r.t; })) return;
+      SLOG.push({ d: r.d, m: r.m, c: String(r.c || "その他"), t: r.t });
+    });
+    SLOG.sort(function (a, b) { return a.t - b.t; }); saveSlog();
   }
   saveHist(); saveNotes();
   migrateSR();   // 復習日を持たない古い形式のファイルにも復習日を付ける
@@ -3394,6 +3442,160 @@ function renderTopics() {
   p.dataset.done = "1";
 }
 
+/* ---------- 答案を書く・学習時間（二次） ---------- */
+/* 答案は小問ごとに書き、原稿用紙（24字×25行＝1枚）に換算した行数・枚数を出す。下書きは端末に自動保存。
+   「添削を頼む」で、設問・骨子・答案・その問題の公式評価項目（令和5年改訂コンピテンシー）をまとめてコピーし、Claudeに貼る */
+const DRKEY = SPFX + "draft_v1", SLKEY = SPFX + "studylog_v1", STKEY = SPFX + "studytimer_v1";
+function loadJSON(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
+let DRAFTS = loadJSON(DRKEY, {});
+let SLOG = loadJSON(SLKEY, []);
+function saveDrafts() { try { localStorage.setItem(DRKEY, JSON.stringify(DRAFTS)); } catch (e) {} }
+function saveSlog() { try { localStorage.setItem(SLKEY, JSON.stringify(SLOG)); } catch (e) {} }
+function escH(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function htmlToText(h) {
+  const t = document.createElement("textarea");
+  t.innerHTML = String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n").replace(/<[^>]+>/g, "");
+  return t.value.replace(/\n{3,}/g, "\n\n").trim();
+}
+// 本番の答案用紙の枚数（受験申込み案内）：必須Ⅰ3枚・Ⅱ-1 1枚・Ⅱ-2 2枚・Ⅲ3枚（1枚＝24字×25行）
+const SHEETS = { "必須Ⅰ": 3, "選択Ⅱ-1": 1, "選択Ⅱ-2": 2, "選択Ⅲ": 3 };
+// 行数は段落ごとに24字で折り返して数える（改行すると行の残りは空白になるので、字数÷24より多くなる）
+function genkou(t) {
+  if (!t) return { chars: 0, rows: 0 };
+  let chars = 0, rows = 0;
+  String(t).split("\n").forEach(function (p) { const n = Array.from(p).length; chars += n; rows += Math.max(1, Math.ceil(n / 24)); });
+  return { chars: chars, rows: rows };
+}
+function subCount(q) {
+  const seen = {};
+  (htmlToText(q).match(/[（(]\s*[1-4１-４]\s*[)）]/g) || []).forEach(function (m) { seen[m.replace(/[^1-4１-４]/g, "").replace(/[１-４]/, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })] = 1; });
+  return Math.max(1, Object.keys(seen).length);
+}
+// 評価項目と見るところ（career-master/gijutsushi-nijishi-rubric.md の要約。定義は受験申込み案内 p.11〜12）
+const RUBRIC = {
+  "専門的学識": ["法律名・計画名・制度名を正確に書いているか", "数字（目標年・削減率など）は一次情報で確かめられるものか", "用語の定義を1文で言えているか（Ⅱ-1）"],
+  "問題解決": ["観点を明記して課題を抽出し、観点が重なっていないか", "最重要の課題を選んだ理由を書いているか", "解決策が複数あり、それぞれ課題の要因に対応しているか", "相反する要求（例：コストと削減効果）に触れているか"],
+  "評価": ["解決策を実行して生じる懸念事項（新たなリスク）と対応策を書いているか", "波及効果を具体的に書いているか"],
+  "技術者倫理": ["倫理と社会の持続可能性の両方の観点に答えているか", "一般論で終わらず、この業務で何を優先し何を確認するかまで書いているか"],
+  "マネジメント": ["業務の手順を順番に書いているか", "各手順の留意点・工夫点を書いているか", "体制・人員・期間・費用のどれかに具体的に触れているか"],
+  "リーダーシップ": ["関係者を具体的に挙げているか（自治体の担当課・住民・事業者・有識者など）", "誰と何を調整し、利害がぶつかる点はどこかを書いているか"],
+  "コミュニケーション": ["設問の番号と答案の見出しが一対一で対応しているか", "1文が長すぎないか（目安60字以内）。結論から書いているか", "指定枚数を埋めているか（各枚の8割以上が目安）"]
+};
+const RUBRIC_BY = {
+  "必須Ⅰ": ["専門的学識", "問題解決", "評価", "技術者倫理", "コミュニケーション"],
+  "選択Ⅱ-1": ["専門的学識", "コミュニケーション"],
+  "選択Ⅱ-2": ["専門的学識", "マネジメント", "リーダーシップ", "コミュニケーション"],
+  "選択Ⅲ": ["専門的学識", "問題解決", "評価", "コミュニケーション"]
+};
+const HAS_CON = { "必須Ⅰ": 1, "選択Ⅲ": 1 };   // 骨子に「解決策・懸念事項・対応策」の欄を出す区分（設問(3)が懸念事項を問う）
+function writeHtml(it) {
+  const d = DRAFTS[it.id] || {}, p = d.p || [], c = d.c || [], n = subCount(it.q);
+  let h = '<p class="wnote">本番は手書きです。ここは中身を作る練習と、添削に出すための下書きに使います。1枚＝24字×25行で換算します。</p>';
+  if (HAS_CON[it.kind]) {
+    h += '<div class="wcon"><div class="wlab">骨子：解決策ごとの懸念事項と対応策（設問(3)の材料）</div>';
+    for (let r = 0; r < 3; r++) {
+      const x = c[r] || {};
+      h += '<div class="wcrow" data-r="' + r + '"><input class="wci" data-f="s" placeholder="解決策' + (r + 1) + '" value="' + escH(x.s) + '">' +
+        '<input class="wci" data-f="k" placeholder="懸念事項" value="' + escH(x.k) + '">' +
+        '<input class="wci" data-f="t" placeholder="対応策" value="' + escH(x.t) + '"></div>';
+    }
+    h += '</div>';
+  }
+  for (let i = 0; i < n; i++) {
+    h += '<div class="wpart"><div class="wlab">' + (n > 1 ? "(" + (i + 1) + ")" : "答案") + ' <span class="wcnt" data-i="' + i + '"></span></div>' +
+      '<textarea class="wta" data-i="' + i + '" rows="7" placeholder="' + (n > 1 ? "(" + (i + 1) + ")の答案" : "答案") + '">' + escH(p[i]) + '</textarea></div>';
+  }
+  h += '<div class="wtot"></div>' +
+    '<div class="wbtns"><button type="button" class="wcopy">添削を頼む（コピー）</button><button type="button" class="wclear">消す</button><span class="wmsg"></span></div>' +
+    (d.t ? '<div class="wsaved">保存 ' + new Date(d.t).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + '</div>' : '<div class="wsaved"></div>');
+  return h;
+}
+function refreshWrite(rd, it) {
+  const tas = rd.querySelectorAll(".wta"), lim = (SHEETS[it.kind] || 3) * 25;
+  let chars = 0, rows = 0;
+  tas.forEach(function (ta) {
+    const g = genkou(ta.value); chars += g.chars; rows += g.rows;
+    const s = rd.querySelector('.wcnt[data-i="' + ta.dataset.i + '"]'); if (s) s.textContent = g.chars + "字・" + g.rows + "行";
+  });
+  const tot = rd.querySelector(".wtot");
+  if (tot) {
+    tot.className = "wtot" + (rows > lim ? " over" : "");
+    tot.textContent = "合計 " + chars + "字・" + rows + "行（" + (rows / 25).toFixed(1) + "枚／本番 " + (lim / 25) + "枚）" + (rows > lim ? " 枚数を超えています" : (rows && rows < lim * 0.8 ? "　あと" + Math.ceil(lim * 0.8 - rows) + "行で8割" : ""));
+  }
+  rd.querySelectorAll(".wcrow").forEach(function (row) {
+    const v = function (f) { return row.querySelector('[data-f="' + f + '"]').value.trim(); };
+    row.classList.toggle("warn", !!v("s") && (!v("k") || !v("t")));
+  });
+}
+function draftFromDom(rd) {
+  const p = Array.prototype.map.call(rd.querySelectorAll(".wta"), function (ta) { return ta.value; });
+  const c = Array.prototype.map.call(rd.querySelectorAll(".wcrow"), function (row) {
+    const v = function (f) { return row.querySelector('[data-f="' + f + '"]').value; };
+    return { s: v("s"), k: v("k"), t: v("t") };
+  });
+  return { p: p, c: c };
+}
+function reviewText(it, d) {
+  const lim = SHEETS[it.kind] || 3, items = RUBRIC_BY[it.kind] || RUBRIC_BY["選択Ⅲ"];
+  const g = genkou((d.p || []).join("\n"));
+  let t = "技術士第二次試験（環境部門・選択科目 環境保全計画）の答案を、試験官の立場で添削してください。\n" +
+    "・下の評価項目ごとに ○△× と理由を1行\n・減点につながる箇所を答案から引用し、直し方を示す\n" +
+    "・設問の各小問に答えているか、本番の枚数（24字×25行×" + lim + "枚）に収まっているか\n" +
+    "・数字・制度名の誤りがあれば指摘（確かでなければ「要確認」と書く）\n・最後に、次の1本で直すことを1つだけ\n\n" +
+    "【区分】" + it.kind + "　【問題】" + it.id + "　" + it.title + "\n\n【設問】\n" + htmlToText(it.q) + "\n";
+  const con = (d.c || []).filter(function (x) { return x && (x.s || x.k || x.t); });
+  if (con.length) t += "\n【骨子：解決策・懸念事項・対応策】\n" + con.map(function (x, i) { return (i + 1) + ". " + (x.s || "（未記入）") + " ／ 懸念：" + (x.k || "（未記入）") + " ／ 対応：" + (x.t || "（未記入）"); }).join("\n") + "\n";
+  t += "\n【答案】（" + g.chars + "字・原稿用紙換算 " + g.rows + "行＝" + (g.rows / 25).toFixed(1) + "枚）\n";
+  (d.p || []).forEach(function (x, i) { t += ((d.p.length > 1) ? "(" + (i + 1) + ")\n" : "") + (x || "（未記入）") + "\n"; });
+  t += "\n【評価項目】（日本技術士会「技術士に求められる資質能力（令和5年改訂）」のうち、この問題で採点される項目）\n";
+  items.forEach(function (k) { t += "■ " + k + "\n" + RUBRIC[k].filter(function (x) { return it.kind === "選択Ⅱ-1" || x.indexOf("（Ⅱ-1）") < 0; }).map(function (x) { return "  - " + x; }).join("\n") + "\n"; });
+  return t;
+}
+function copyToClip(txt, msg) {
+  function done() { msg.textContent = "コピーしました。Claudeに貼ってください"; setTimeout(function () { msg.textContent = ""; }, 5000); }
+  function fallback() {
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { msg.textContent = "コピーできませんでした"; }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+}
+// 学習時間：1/31の判定（11/30〜1/31で127時間）に使う。机で手を動かした時間だけを記録する（計画書の測り方）
+const SLOG_FROM = "2026-11-30", SLOG_GOAL_H = 127, SLOG_CATS = ["答案", "骨子", "読む", "カード", "その他"];
+function slogHtml() {
+  const tot = SLOG.filter(function (r) { return r.d >= SLOG_FROM; }).reduce(function (a, r) { return a + r.m; }, 0);
+  const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const wk = SLOG.filter(function (r) { return r.d >= ymd(mon); }).reduce(function (a, r) { return a + r.m; }, 0);
+  const today = SLOG.filter(function (r) { return r.d === ymd(now); }).reduce(function (a, r) { return a + r.m; }, 0);
+  const st = loadJSON(STKEY, null);
+  const hm = function (m) { return Math.floor(m / 60) + "時間" + (m % 60) + "分"; };
+  return '<div class="slog"><div><b>学習時間</b>（11/30から）' + hm(tot) + '／' + SLOG_GOAL_H + '時間　今週 ' + hm(wk) + '・今日 ' + hm(today) + '</div>' +
+    '<div class="slbar"><span style="width:' + Math.min(100, tot / (SLOG_GOAL_H * 60) * 100).toFixed(1) + '%"></span></div>' +
+    '<div class="slrow"><select id="slCat">' + SLOG_CATS.map(function (c) { return '<option>' + c + '</option>'; }).join("") + '</select>' +
+    (st ? '<button type="button" id="slStop">■ 終了（' + new Date(st.t).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + 'から）</button>'
+        : '<button type="button" id="slStart">▶ 計測開始</button>') +
+    '<input id="slMin" type="number" min="1" max="600" inputmode="numeric" placeholder="分"><button type="button" id="slAdd">記録</button>' +
+    (SLOG.length ? '<button type="button" id="slUndo" class="ghost">最後を取消</button>' : '') + '</div>' +
+    '<small>机で手を動かした時間だけ（移動中の音声は数えない）。1/31の判定：127時間以上かつ全文答案2本以上で2027年本線</small></div>';
+}
+function addSlog(m, cat) {
+  m = Math.round(m); if (!(m >= 1)) return false;
+  SLOG.push({ d: ymd(new Date()), m: Math.min(m, 600), c: cat || "その他", t: Date.now() }); saveSlog(); return true;
+}
+function wireSlog(p, rerender) {
+  const cat = function () { const s = p.querySelector("#slCat"); return s ? s.value : "その他"; };
+  const on = function (id, fn) { const b = p.querySelector(id); if (b) b.addEventListener("click", fn); };
+  on("#slStart", function () { try { localStorage.setItem(STKEY, JSON.stringify({ t: Date.now(), c: cat() })); } catch (e) {} rerender(); });
+  on("#slStop", function () {
+    const st = loadJSON(STKEY, null); localStorage.removeItem(STKEY);
+    if (st) { const m = (Date.now() - st.t) / 60000; if (m > 600 && !confirm(Math.round(m) + "分経っています（止め忘れ？）。10時間として記録しますか")) { rerender(); return; } addSlog(m, st.c); }
+    rerender();
+  });
+  on("#slAdd", function () { const i = p.querySelector("#slMin"); if (addSlog(+i.value, cat())) rerender(); });
+  on("#slUndo", function () { const r = SLOG[SLOG.length - 1]; if (r && confirm(r.d + " の " + r.m + "分（" + r.c + "）を取り消しますか")) { SLOG.pop(); saveSlog(); rerender(); } });
+}
+
 /* ---------- 答案を読む（二次：想定問題・骨子の例・解答例） ---------- */
 /* 読む順番：問題文 → 自分で観点を3つ考える → 骨子と比べる → 解答例 → 欄外メモ。答えを先に見ないよう、骨子から下は折りたたむ */
 const READ = typeof NJ_READ !== "undefined" ? NJ_READ : null;
@@ -3432,6 +3634,7 @@ function renderReading() {
   };
   p.innerHTML =
     '<h2 class="rdh">問題と解答例（' + all.length + '問・読んだ ' + done + '問）</h2>' +
+    slogHtml() +
     '<div class="rdlede"><b>読み方（1問15分）</b><br>' +
       '① 問題文だけ読み、自分なら課題をどの観点3つで切るか考える<br>' +
       '② 「骨子の例」を開いて自分の観点と比べる<br>' +
@@ -3441,11 +3644,31 @@ function renderReading() {
     (READ.trend ? fold("guide", "出題傾向と対策（令和元〜8年度の分析）", READ.trend, false) : "") +
     Object.keys(READ_IMP).sort().map(function (k) { return (READ_IMP[k].guides || []).map(function (g) { return fold("guide", g.title, g.html, false); }).join(""); }).join("") +
     fold("city", "答案で使い回す架空の市（A市）", READ.city, false) +
-    (imp.length ? '<h3 class="rdsec">過去問（この端末に読み込んだもの）</h3>' : '') +
-    imp.map(itemHtml).join("") +
+    (imp.length ? '<h3 class="rdsec">過去問（この端末に読み込んだもの）</h3>' +
+      '<div class="rdplan"><b>全部を解けるようになる必要はありません。</b>本番は区分ごとに選んで答えるので、書くのは10問中4問です。' +
+      '目標は「どの区分も、どちらが来ても1問は書ける」こと。過去問と同じテーマはほぼ出ないので、答えを覚えるより型と範囲をつかむ教材として使います。' +
+      '<br>1年分の目安＝骨子（1問5分）を10問・全文答案を3本（必須Ⅰ・Ⅱ-2・Ⅲで各1本）</div>' : '') +
+    pastHtml(imp) +
     '<h3 class="rdsec">想定問題（自作）</h3>' +
     READ.items.map(itemHtml).join("") +
     '<p class="rdimpnote">過去問のファイルの読み込み・削除は「履歴」タブの「過去問データの読み込み」から行います。</p>';
+  // 過去問は年度×区分ごとに見出しをつけ、本番で何問から選ぶか・どこまでやるかを示す
+  function pastHtml(list) {
+    const PLAN = {
+      "必須Ⅰ": ["2問から1問を選ぶ", "骨子は2問とも・全文はどちらか1問"],
+      "選択Ⅱ-1": ["4問から1問を選ぶ", "全文は不要・4問とも要点を1行で言えればよい"],
+      "選択Ⅱ-2": ["2問から1問を選ぶ", "骨子は2問とも・全文はどちらか1問"],
+      "選択Ⅲ": ["2問から1問を選ぶ", "骨子は2問とも・全文はどちらか1問（気候か循環が毎年どちらか出る。片方だけだと8年中5年しか当たらない）"]
+    };
+    let out = "", yr = "", kd = "";
+    list.forEach(function (it) {
+      const y = String(it.id).split(" ")[0];
+      if (y !== yr) { yr = y; kd = ""; out += '<h4 class="rdyr">' + y + '（本番で書くのは10問中4問）</h4>'; }
+      if (it.kind !== kd && PLAN[it.kind]) { kd = it.kind; out += '<div class="rdgrp"><span class="rdk">' + kd + '</span> 本番は' + PLAN[kd][0] + '<br><span class="rdgoal">やること：' + PLAN[kd][1] + '</span></div>'; }
+      out += itemHtml(it);
+    });
+    return out;
+  }
   function itemHtml(it) {
       const d = log[it.id];
       return '<details class="rd" data-id="' + it.id + '"><summary><span class="rdk">' + it.kind + '</span> ' + it.id + '　' + it.title +
@@ -3454,7 +3677,7 @@ function renderReading() {
         (it.pg && it.pg.length ? '<details class="rdf pg" data-pg="' + it.pg.join(",") + '"><summary>原文（技術士会の問題用紙）</summary><div class="rdb"></div></details>' : '') +
         (TTS_OK ? '<div class="rdtts"><button type="button" data-say="q">🔊 問題</button><button type="button" data-say="sk">🔊 骨子</button><button type="button" data-say="ans">🔊 解答例</button><button type="button" data-say="all">🔊 全部続けて</button><button type="button" data-say="stop">■ 止める</button></div>' : '') +
         '<p class="rdstep">ここで一度止まって、自分なら課題をどの観点3つで切るかを考える。</p>' +
-        fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
+        fold("write", "✍️ 自分で書く" + (DRAFTS[it.id] && (DRAFTS[it.id].p || []).some(function (x) { return x; }) ? "（下書きあり）" : ""), writeHtml(it)) + fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
   p.querySelectorAll(".rdf.pg").forEach(function (det) {
@@ -3495,6 +3718,28 @@ function renderReading() {
       });
     });
   }
+  wireSlog(p, function () { const y = window.scrollY; renderReading(); window.scrollTo(0, y); });
+  const byId = {}; all.forEach(function (it) { byId[it.id] = it; });
+  p.querySelectorAll(".rd").forEach(function (rd) {
+    const it = byId[rd.dataset.id]; if (!it || !rd.querySelector(".wta")) return;
+    let timer = null;
+    const save = function () {
+      const d = draftFromDom(rd);
+      const empty = !d.p.some(function (x) { return x.trim(); }) && !d.c.some(function (x) { return x.s || x.k || x.t; });
+      if (empty) delete DRAFTS[it.id]; else { d.t = Date.now(); DRAFTS[it.id] = d; }
+      saveDrafts();
+      const sv = rd.querySelector(".wsaved"); if (sv) sv.textContent = empty ? "" : "保存しました";
+    };
+    rd.querySelectorAll(".wta, .wci").forEach(function (el) {
+      el.addEventListener("input", function () { refreshWrite(rd, it); clearTimeout(timer); timer = setTimeout(save, 600); });
+    });
+    refreshWrite(rd, it);
+    rd.querySelector(".wcopy").addEventListener("click", function () { save(); copyToClip(reviewText(it, draftFromDom(rd)), rd.querySelector(".wmsg")); });
+    rd.querySelector(".wclear").addEventListener("click", function () {
+      if (!confirm("この問題の下書き（答案と骨子）を消しますか")) return;
+      rd.querySelectorAll(".wta, .wci").forEach(function (el) { el.value = ""; }); save(); refreshWrite(rd, it);
+    });
+  });
   p.querySelectorAll(".rdmark").forEach(function (b) {
     b.addEventListener("click", function () {
       const id = b.closest(".rd").dataset.id, l = readLog();

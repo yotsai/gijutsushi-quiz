@@ -735,3 +735,29 @@
 .rdyr { font-size: 15px; margin: 18px 0 2px; }
 .rdgrp { font-size: 13px; line-height: 1.6; margin: 14px 0 0; padding: 8px 10px; border-left: 3px solid #6fc1b0; background: rgba(111,193,176,.08); border-radius: 0 8px 8px 0; }
 .rdgoal { font-weight: 700; }
+
+.write .rdb { padding-top: 4px; }
+.wnote { font-size: 13px; opacity: .75; margin: 0 0 8px; }
+.wlab { font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
+.wcnt { font-weight: 400; opacity: .75; margin-left: 6px; }
+.wta { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.7; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; resize: vertical; }
+.wcon { margin-bottom: 6px; }
+.wcrow { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 6px; margin: 4px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.25); }
+.wcrow.warn { border-color: #e0a040; background: rgba(224,160,64,.12); }
+.wcrow.warn::after { content: "懸念事項と対応策も書く"; font-size: 12px; color: #e0a040; }
+.wci { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; }
+.wtot { font-size: 13px; margin: 8px 0; }
+.wtot.over { color: #e06060; font-weight: 700; }
+.wbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.wbtns button, .slrow button { border: 1px solid #6fc1b0; background: transparent; color: inherit; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; }
+.wbtns .wcopy { background: #6fc1b0; color: #10302a; font-weight: 700; }
+.wmsg { font-size: 13px; color: #6fc1b0; }
+.wsaved { font-size: 12px; opacity: .6; margin-bottom: 10px; }
+.slog { font-size: 14px; line-height: 1.6; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(111,193,176,.5); margin-bottom: 12px; }
+.slog small { opacity: .7; }
+.slbar { height: 6px; border-radius: 3px; background: rgba(127,127,127,.2); margin: 6px 0; overflow: hidden; }
+.slbar span { display: block; height: 100%; background: #6fc1b0; }
+.slrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.slrow select, .slrow input { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; }
+.slrow input { width: 4.5em; }
+.slrow .ghost { border-color: rgba(127,127,127,.4); opacity: .8; }
