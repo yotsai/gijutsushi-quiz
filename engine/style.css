@@ -761,3 +761,6 @@
 .slrow select, .slrow input { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; }
 .slrow input { width: 4.5em; }
 .slrow .ghost { border-color: rgba(127,127,127,.4); opacity: .8; }
+
+.vqj { font-size: 14px; line-height: 1.7; padding: 10px 12px; margin: 8px 0; border-radius: 8px; background: rgba(127,127,127,.1); }
+.vqj b { margin-right: 4px; }

@@ -732,6 +732,7 @@ function showVerdict(card, btn, hit, focusNext) {
   v.className = "verdict";
   v.innerHTML =
     '<div class="vtag ' + (hit ? "ok" : "ng") + '">' + (inRetry() ? (retryWasSkipped(i) ? (hit ? "選ばなかった問題：正解（記録しました）" : "選ばなかった問題：不正解（記録し、復習に回します）") : hit ? "もう一度：正解（記録はしません）" : "もう一度：不正解（明日の復習で出ます）") : hit ? (q.keep ? "思い出せた" : "正解") : unknown ? "わからない（不正解として記録し、復習に回します）" : q.keep ? "思い出せなかった（明日また出ます）" : "不正解") + '</div>' +
+    (q.qj ? '<div class="vqj"><b>問題文の訳</b> ' + mxHtml(q.qj) + '</div>' : '') +
     easyHtml(q) +
     '<p class="vnote">' + mxHtml(q.n || "") + '</p>' +
     (q.keep || /^過去問 /.test(q.f || "") && whyOf(q).tier < 2 && !pastRank(q) && !kisoTarget(q) ? "" : whyBox(q, whyOf(q))) +
