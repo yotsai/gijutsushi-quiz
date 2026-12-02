@@ -764,3 +764,5 @@
 
 .vqj { font-size: 14px; line-height: 1.7; padding: 10px 12px; margin: 8px 0; border-radius: 8px; background: rgba(127,127,127,.1); }
 .vqj b { margin-right: 4px; }
+.vg { font-size: 14px; line-height: 1.7; padding: 10px 12px; margin: 8px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.25); }
+.vg p { margin: 6px 0 0; }
