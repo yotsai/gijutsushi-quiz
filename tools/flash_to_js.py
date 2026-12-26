@@ -21,7 +21,7 @@ def tier_of(deck):
 
 e = lambda s: html.escape(s or '', quote=False)
 # 出典はタップで開けるリンクにする。表示は発行元の名前（長いURLをそのまま見せない）
-ORG = [("wbgt.env.go.jp", "環境省 熱中症予防情報サイト"), ("plastic-circulation.env.go.jp", "環境省 プラスチック資源循環"), ("env.go.jp", "環境省"),
+ORG = [("wbgt.env.go.jp", "環境省 熱中症予防情報サイト"), ("plastic-circulation.env.go.jp", "環境省 プラスチック資源循環"), ("env.go.jp", "環境省"), ("adaptation-platform.nies.go.jp", "国立環境研究所 A-PLAT"), ("mofa.go.jp", "外務省"),
        ("laws.e-gov.go.jp", "e-Gov法令検索"), ("cas.go.jp", "内閣官房"), ("ssb-j.jp", "SSBJ（サステナビリティ基準委員会）"),
        ("enecho.meti.go.jp", "資源エネルギー庁"), ("meti.go.jp", "経済産業省"), ("nedo.go.jp", "NEDO"), ("mlit.go.jp", "国土交通省"),
        ("fsa.go.jp", "金融庁"), ("caa.go.jp", "消費者庁")]
