@@ -6604,7 +6604,7 @@ function renderReading() {
         '<div class="rdq">' + it.q + '</div>' +
         (it.pg && it.pg.length ? '<details class="rdf pg" data-pg="' + it.pg.join(",") + '"><summary>原文（技術士会の問題用紙）</summary><div class="rdb"></div></details>' : '') +
         (TTS_OK ? '<div class="rdtts"><button type="button" data-say="q">🔊 問題</button><button type="button" data-say="sk">🔊 骨子</button><button type="button" data-say="ans">🔊 解答例</button><button type="button" data-say="all">🔊 全部続けて</button><button type="button" data-say="stop">■ 止める</button></div>' : '') +
-        '<p class="rdstep">ここで一度止まって、自分なら課題をどの観点3つで切るかを考える。</p>' +
+        '<p class="rdstep">ここで一度止まって、' + (/Ⅱ-1/.test(it.kind) ? "問われた項目を見出しにして、それぞれ何を書くかを考える" : /Ⅱ-2/.test(it.kind) ? "手順を3〜5段で並べ、各段の留意点と、調整する相手を考える" : "自分なら課題をどの観点3つで切るかを考える") + '。</p>' +
         fold("write", "✍️ 自分で書く" + (DRAFTS[it.id] && (DRAFTS[it.id].p || []).some(function (x) { return x; }) ? "（下書きあり）" : ""), writeHtml(it)) + fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
