@@ -15,6 +15,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0E5049">
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
+<script>(function () {
+  var V = "b5da5af77d", last = 0;
+  function check() {
+    if (location.protocol === "file:" || document.hidden || Date.now() - last < 30000) return;
+    last = Date.now();
+    fetch("version.json?t=" + last, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.v || d.v === V || document.getElementById("newver")) return;
+      var b = document.createElement("button"); b.id = "newver"; b.type = "button"; b.textContent = "新しい版があります。ここを押して更新";
+      b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;padding:14px;border:0;border-radius:12px;background:#0E5049;color:#fff;font:700 16px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+      b.onclick = function () { b.textContent = "更新しています…"; var go = function () { location.reload(); }; fetch(location.href, { cache: "reload" }).then(go, go); };
+      document.body.appendChild(b);
+    }).catch(function () {});
+  }
+  window.addEventListener("load", check); window.addEventListener("pageshow", check); document.addEventListener("visibilitychange", check);
+})();</script>
 </head>
 <body>
 
@@ -729,6 +744,7 @@
 .rdf { border-top: 1px dashed rgba(127,127,127,.35); }
 .rdf > summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: #6fc1b0; }
 .rdb { font-size: 15px; line-height: 1.85; padding-bottom: 12px; }
+.rdq > p { margin: 0 0 10px; }
 .rdq, .rdb { overflow-wrap: anywhere; }
 .rdurl { word-break: break-all; text-decoration: underline; text-underline-offset: 3px; }
 .rdb p { margin: 0 0 10px; }

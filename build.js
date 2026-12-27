@@ -94,8 +94,26 @@ function writeDist(id) {
   return r;
 }
 
+// 開いたときと、アプリに戻ったときに新しい版がないか確かめ、あれば上に「更新する」ボタンを出す（入力中に勝手に読み込み直さない）
+const UPDATE_CHECK = `(function () {
+  var V = "__VER__", last = 0;
+  function check() {
+    if (location.protocol === "file:" || document.hidden || Date.now() - last < 30000) return;
+    last = Date.now();
+    fetch("version.json?t=" + last, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.v || d.v === V || document.getElementById("newver")) return;
+      var b = document.createElement("button"); b.id = "newver"; b.type = "button"; b.textContent = "新しい版があります。ここを押して更新";
+      b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;padding:14px;border:0;border-radius:12px;background:#0E5049;color:#fff;font:700 16px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+      b.onclick = function () { b.textContent = "更新しています…"; var go = function () { location.reload(); }; fetch(location.href, { cache: "reload" }).then(go, go); };
+      document.body.appendChild(b);
+    }).catch(function () {});
+  }
+  window.addEventListener("load", check); window.addEventListener("pageshow", check); document.addEventListener("visibilitychange", check);
+})();`;
+
 function writeRoot() {
   const r = build("all", { note: "生成物です。直接編集しないでください。元は engine/ と subjects/ で、`node build.js --root` で作り直します（GitHub Pages がこのファイルを配信します）" });
+  const ver = require("crypto").createHash("sha256").update(r.out + UPDATE_CHECK).digest("hex").slice(0, 10);
   // ルート版だけホーム画面に追加できるようにする（manifest・アイコン・オフライン用の sw.js）
   const pwaHead =
     '<link rel="manifest" href="manifest.webmanifest">\n' +
@@ -105,7 +123,9 @@ function writeRoot() {
     '<meta name="apple-mobile-web-app-title" content="技術士クイズ">\n' +
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n' +
     '<meta name="theme-color" content="#0E5049">\n' +
-    '<script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>\n';
+    '<script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>\n' +
+    '<script>' + UPDATE_CHECK.replace("__VER__", ver) + '</script>\n';
+  fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify({ v: ver }) + "\n");
   fs.writeFileSync(path.join(ROOT, "index.html"), r.out.replace("</head>", pwaHead + "</head>"));
   console.log("index.html（ルート）  " + r.total + "問  " + Math.round(r.out.length / 1024) + "KB");
 }

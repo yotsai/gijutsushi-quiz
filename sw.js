@@ -11,9 +11,11 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
+  // GitHub Pages は10分間の保存を許すので、ページと版の番号は保存分を使わず、毎回サーバーに確かめる
+  const fresh = e.request.mode === "navigate" || /version\.json$/.test(new URL(e.request.url).pathname);
   e.respondWith(
-    fetch(e.request).then(function (res) {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+    (fresh ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).then(function (res) {
+      if (res.ok && !/version\.json/.test(e.request.url)) { const copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
       return res;
     }).catch(function () {
       return caches.match(e.request, { ignoreSearch: true }).then(function (r) { return r || caches.match("./index.html"); });
