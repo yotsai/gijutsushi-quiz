@@ -721,6 +721,8 @@
 .rdf { border-top: 1px dashed rgba(127,127,127,.35); }
 .rdf > summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: #6fc1b0; }
 .rdb { font-size: 15px; line-height: 1.85; padding-bottom: 12px; }
+.rdq, .rdb { overflow-wrap: anywhere; }
+.rdurl { word-break: break-all; text-decoration: underline; text-underline-offset: 3px; }
 .rdb p { margin: 0 0 10px; }
 .rdb h4, .rdb h5, .rdb h6 { margin: 14px 0 6px; font-size: 15px; }
 .rdb pre { white-space: pre-wrap; font-size: 13px; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; }
@@ -6544,6 +6546,21 @@ function validateReadImport(d) {
   for (let i = 0; i < d.items.length; i++) { const it = d.items[i]; if (!it.id || !it.title || !it.q) return (i + 1) + "件目の形式が不正です（id / title / q が必要）"; }
   return null;
 }
+// 本文に文字のまま入っているURL（http〜）を、押せるリンクにする。入力欄と既存のリンクの中は触らない
+function linkUrls(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hit = [];
+  while (w.nextNode()) { const n = w.currentNode; if (n.data.indexOf("http") >= 0 && !n.parentElement.closest("a, textarea, button")) hit.push(n); }
+  hit.forEach(function (n) {
+    const f = document.createDocumentFragment(), re = /https?:\/\/[\x21-\x7e]+/g, s = n.data; let at = 0, m;
+    while ((m = re.exec(s))) {
+      const u = m[0].replace(/[.,;:'")>\]]+$/, "");
+      f.appendChild(document.createTextNode(s.slice(at, m.index)));
+      const a = document.createElement("a"); a.href = u; a.textContent = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "rdurl";
+      f.appendChild(a); at = m.index + u.length; re.lastIndex = at;
+    }
+    f.appendChild(document.createTextNode(s.slice(at))); n.replaceWith(f);
+  });
+}
 function renderReading() {
   const p = document.getElementById("pane-topics");
   const log = readLog();
@@ -6619,6 +6636,7 @@ function renderReading() {
       });
     });
   });
+  linkUrls(p);
   if (TTS_OK) {
     const rate = ttsRate();
     p.querySelector(".rdh").insertAdjacentHTML("afterend", '<div class="rdttsrate">読み上げの速さ ' +
@@ -6637,7 +6655,7 @@ function renderReading() {
         const part = function (sel) {
           const el = rd.querySelector(sel); if (!el) return "";
           const t = document.createElement("textarea");
-          t.innerHTML = el.innerHTML.replace(/<(br|\/p|\/div|\/h\d|\/li)[^>]*>/gi, "。").replace(/<[^>]+>/g, "");
+          t.innerHTML = el.innerHTML.replace(/<(br|\/p|\/div|\/h\d|\/li)[^>]*>/gi, "。").replace(/<[^>]+>/g, "").replace(/https?:\/\/[\x21-\x7e]+/g, "");      // URLは読み上げない
           return t.value.replace(/([。．])\s*。+/g, "$1").replace(/^。+/, "");
         };
         const txt = k === "q" ? part(".rdq") : k === "sk" ? part(".rdf.sk .rdb") : k === "ans" ? part(".rdf.ans .rdb")
