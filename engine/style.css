@@ -734,7 +734,10 @@
 .rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
 
 .rdplan { font-size: 14px; line-height: 1.7; padding: 12px 14px; border-radius: 12px; background: rgba(224,160,64,.12); margin: 6px 0 8px; }
-.rdyr { font-size: 15px; margin: 18px 0 2px; }
+.rdy { border: 1px solid rgba(111,193,176,.6); border-radius: 12px; margin: 8px 0; padding: 0 10px; }
+.rdy > summary { cursor: pointer; padding: 15px 4px; font-weight: 700; font-size: 16px; line-height: 1.5; }
+.rdy[open] > summary { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid rgba(111,193,176,.6); }
+.rdyn { font-size: 13px; font-weight: 400; opacity: .75; white-space: nowrap; }
 .rdgrp { font-size: 13px; line-height: 1.6; margin: 14px 0 0; padding: 8px 10px; border-left: 3px solid #6fc1b0; background: rgba(111,193,176,.08); border-radius: 0 8px 8px 0; }
 .rdgoal { font-weight: 700; }
 
