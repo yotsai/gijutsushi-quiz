@@ -734,6 +734,15 @@
 .rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
 
 .rdplan { font-size: 14px; line-height: 1.7; padding: 12px 14px; border-radius: 12px; background: rgba(224,160,64,.12); margin: 6px 0 8px; }
+.rdjump { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.rdjump button, .rdorig { text-decoration: none; border: 1px solid var(--accent); background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 12px; border-radius: 10px; }
+.rdf { scroll-margin-top: 60px; }
+.shn { font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+.shp { font-size: 13px; }
+svg.sheet { display: block; width: calc(100% + 36px); margin-left: -18px; height: auto; background: #fff; border-radius: 4px; }
+svg.sheet .g { fill: none; stroke: #9cc0b6; stroke-width: 1; }
+svg.sheet text { text-anchor: middle; fill: #1a1a1a; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+svg.sheet .n { fill: #888; font-family: sans-serif; }
 .rdy { border: 1px solid rgba(111,193,176,.6); border-radius: 12px; margin: 8px 0; padding: 0 10px; }
 .rdy > summary { cursor: pointer; padding: 15px 4px; font-weight: 700; font-size: 16px; line-height: 1.5; }
 .rdy[open] > summary { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid rgba(111,193,176,.6); }

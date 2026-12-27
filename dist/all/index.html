@@ -747,6 +747,15 @@
 .rdsum { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(224,160,64,.12); }
 
 .rdplan { font-size: 14px; line-height: 1.7; padding: 12px 14px; border-radius: 12px; background: rgba(224,160,64,.12); margin: 6px 0 8px; }
+.rdjump { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.rdjump button, .rdorig { text-decoration: none; border: 1px solid var(--accent); background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 12px; border-radius: 10px; }
+.rdf { scroll-margin-top: 60px; }
+.shn { font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+.shp { font-size: 13px; }
+svg.sheet { display: block; width: calc(100% + 36px); margin-left: -18px; height: auto; background: #fff; border-radius: 4px; }
+svg.sheet .g { fill: none; stroke: #9cc0b6; stroke-width: 1; }
+svg.sheet text { text-anchor: middle; fill: #1a1a1a; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+svg.sheet .n { fill: #888; font-family: sans-serif; }
 .rdy { border: 1px solid rgba(111,193,176,.6); border-radius: 12px; margin: 8px 0; padding: 0 10px; }
 .rdy > summary { cursor: pointer; padding: 15px 4px; font-weight: 700; font-size: 16px; line-height: 1.5; }
 .rdy[open] > summary { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid rgba(111,193,176,.6); }
@@ -6414,6 +6423,55 @@ const RUBRIC_BY = {
   "選択Ⅲ": ["専門的学識", "問題解決", "評価", "コミュニケーション"]
 };
 const HAS_CON = { "必須Ⅰ": 1, "選択Ⅲ": 1 };   // 骨子に「解決策・懸念事項・対応策」の欄を出す区分（設問(3)が懸念事項を問う）
+/* 解答例を本番と同じ24字×25行の答案用紙に流し込む（お手本PDFの make_model_answers.py と同じ組み方）。
+   英数字は1マス2文字、行頭に来る句読点・閉じ括弧は前の行の最後のマスに入れる */
+function sheetRows(ansHtml) {
+  const el = document.createElement("textarea");
+  el.innerHTML = String(ansHtml).split("<h4>調べる一次資料</h4>")[0].replace(/<\/p>\s*<p>|<br\s*\/?>|<\/(p|div|h\d)>/g, "\n").replace(/<[^>]+>/g, "");
+  const NC = 24, half = /[!-~]/, nohead = "、。，．）」』】)・々ー%", rows = [];
+  el.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+    const last = rows[rows.length - 1];
+    if (l === "以上" && last && last.length <= NC - 3) { while (last.length < NC - 2) last.push(" "); last.push("以", "上"); return; }
+    const ch = Array.from(l.replace(/([)）]) /g, "$1")); let row = [];
+    for (let i = 0; i < ch.length; i++) {
+      let c = ch[i];
+      if (half.test(c) && i + 1 < ch.length && half.test(ch[i + 1])) { c += ch[i + 1]; i++; }
+      if (row.length === NC && nohead.indexOf(c[0]) >= 0 && row[NC - 1].length === 1) { row[NC - 1] += c; continue; }
+      if (row.length === NC) { rows.push(row); row = []; }
+      row.push(c);
+    }
+    rows.push(row);
+  });
+  return rows;
+}
+// 問題用紙の画像がない年度は、技術士会が公表しているPDFを開く（[必須Ⅰ, 選択]）
+const ORIG_PDF = { R8: ["011/attached/attach_11989_1", "011/attached/attach_11989_2"], R7: ["011/attached/attach_11179_1", "011/attached/attach_11179_2"] };
+function origLink(id) {
+  const m = String(id).split(" "), u = ORIG_PDF[m[0]];
+  return u && m[1] ? '<a class="rdorig" href="https://www.engineer.or.jp/c_topics/' + u[/^Ⅰ/.test(m[1]) ? 0 : 1] + '.pdf" target="_blank" rel="noopener noreferrer">📄 実際の問題用紙（技術士会のPDF）↗</a>' : "";
+}
+function sheetSvg(rows, no, total) {
+  const W = 30, H = 40, NC = 24, NR = 25, w = W * NC, h = H * NR; let s = "";
+  for (let r = 0; r <= NR; r++) s += '<path d="M0 ' + r * H + 'H' + w + '"/>';
+  for (let c = 0; c <= NC; c++) s += '<path d="M' + c * W + ' 0V' + h + '"/>';
+  let t = "";
+  rows.forEach(function (row, r) {
+    row.forEach(function (c, i) {
+      if (!c.trim()) return;
+      const two = c.length > 1, asc = /^[!-~]+$/.test(c), z = two && !asc ? 15 : 23;
+      const x = "、。".indexOf(c) >= 0 ? i * W + 13 : i * W + W / 2;
+      t += '<text x="' + x + '" y="' + (r * H + 28) + '" font-size="' + z + '"' + (asc && two ? ' textLength="26" lengthAdjust="spacingAndGlyphs"' : '') + '>' + escH(c) + '</text>';
+    });
+  });
+  for (let r = 5; r <= NR; r += 5) t += '<text class="n" x="' + (w + 15) + '" y="' + (r * H - 12) + '" font-size="15">' + r + '</text>';
+  return '<div class="shn">' + no + '枚目／' + total + '枚</div><svg class="sheet" viewBox="-2 -2 ' + (w + 32) + ' ' + (h + 4) + '" role="img" aria-label="答案用紙 ' + no + '枚目"><g class="g">' + s + '</g>' + t + '</svg>';
+}
+function sheetHtml(it) {
+  const rows = sheetRows(it.ans), lim = SHEETS[it.kind] || 3; let out = '<p class="shp">本番は' + lim + '枚まで。この解答例は' + rows.length + '行です。文字が小さいときは、2本の指で広げるか、横向きにしてください。</p>';
+  const n = Math.ceil(rows.length / 25);
+  for (let i = 0; i < n; i++) out += sheetSvg(rows.slice(i * 25, i * 25 + 25), i + 1, n);
+  return out;
+}
 function writeHtml(it) {
   const d = DRAFTS[it.id] || {}, p = d.p || [], c = d.c || [], n = subCount(it.q);
   let h = '<p class="wnote">本番は手書きです。ここは中身を作る練習と、添削に出すための下書きに使います。1枚＝24字×25行で換算します。</p>';
@@ -6630,11 +6688,12 @@ function renderReading() {
       const d = log[it.id];
       return '<details class="rd" data-id="' + it.id + '"><summary><span class="rdk">' + it.kind + '</span> ' + it.id + '　' + it.title +
         (d ? ' <span class="rdok">✓ ' + d.slice(5).replace("-", "/") + '</span>' : '') + '</summary>' +
+        '<div class="rdjump">' + (it.pg && it.pg.length ? '<button type="button" data-go="pg">📄 実際の問題用紙</button>' : origLink(it.id)) + '<button type="button" data-go="sheet">📝 答案用紙に書いた解答例</button></div>' +
         '<div class="rdq">' + it.q + '</div>' +
-        (it.pg && it.pg.length ? '<details class="rdf pg" data-pg="' + it.pg.join(",") + '"><summary>原文（技術士会の問題用紙）</summary><div class="rdb"></div></details>' : '') +
+        (it.pg && it.pg.length ? '<details class="rdf pg" data-pg="' + it.pg.join(",") + '"><summary>実際の問題用紙（技術士会の原文）</summary><div class="rdb"></div></details>' : '') +
         (TTS_OK ? '<div class="rdtts"><button type="button" data-say="q">🔊 問題</button><button type="button" data-say="sk">🔊 骨子</button><button type="button" data-say="ans">🔊 解答例</button><button type="button" data-say="all">🔊 全部続けて</button><button type="button" data-say="stop">■ 止める</button></div>' : '') +
         '<p class="rdstep">ここで一度止まって、' + (/Ⅱ-1/.test(it.kind) ? "問われた項目を見出しにして、それぞれ何を書くかを考える" : /Ⅱ-2/.test(it.kind) ? "手順を3〜5段で並べ、各段の留意点と、調整する相手を考える" : "自分なら課題をどの観点3つで切るかを考える") + '。</p>' +
-        fold("write", "✍️ 自分で書く" + (DRAFTS[it.id] && (DRAFTS[it.id].p || []).some(function (x) { return x; }) ? "（下書きあり）" : ""), writeHtml(it)) + fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
+        fold("write", "✍️ 自分で書く" + (DRAFTS[it.id] && (DRAFTS[it.id].p || []).some(function (x) { return x; }) ? "（下書きあり）" : ""), writeHtml(it)) + fold("sk", "骨子の例（答案の設計図）", it.sk) + fold("ans", "解答例（全文）", it.ans) + fold("sheet", "解答例（答案用紙に書いた形）", "") + fold("memo", "欄外メモ（設定・書き方のポイント・差し替え候補）", it.memo) +
         '<button type="button" class="rdmark">' + (d ? "読んだ印を外す" : "読んだ印をつける") + '</button></details>';
   }
   p.querySelectorAll(".rdy").forEach(function (det) {
@@ -6643,6 +6702,20 @@ function renderReading() {
       if (willOpen) opened[det.dataset.key] = 1; else delete opened[det.dataset.key];
       try { localStorage.setItem(OKEY, JSON.stringify(opened)); } catch (e) {}
       if (!willOpen && det.getBoundingClientRect().top < 0) setTimeout(function () { det.scrollIntoView({ block: "start" }); }, 0);
+    });
+  });
+  p.querySelectorAll(".rdf.sheet").forEach(function (det) {      // 用紙は開いたときに描く
+    det.addEventListener("toggle", function () {
+      if (!det.open || det.dataset.loaded) return;
+      det.dataset.loaded = "1";
+      const id = det.closest(".rd").dataset.id, it = all.filter(function (x) { return x.id === id; })[0];
+      det.querySelector(".rdb").innerHTML = sheetHtml(it);
+    });
+  });
+  p.querySelectorAll("[data-go]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const det = b.closest(".rd").querySelector(".rdf." + b.dataset.go); det.open = true;
+      setTimeout(function () { det.scrollIntoView({ block: "start" }); }, 60);
     });
   });
   p.querySelectorAll(".rdf.pg").forEach(function (det) {
