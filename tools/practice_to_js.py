@@ -85,7 +85,7 @@ for k, (title, body) in qs.items():
     memo = re.sub(r'^- 使った事実と出典：.*?(?=^- )', '', memo, flags=re.S | re.M).strip()
     # 「Ⅰ-Aと同じ」の設問を展開しない（問題文はそのまま）
     items.append({"id": k, "kind": KIND(k), "title": title,
-                  "q": md2html(body), "sk": md2html(tidy_skeleton(sk.get(k, ''))), "ans": md2html(ans), "memo": md2html(memo)})
+                  "q": md2html(body), "sk": md2html(sk[k] if "①" not in sk[k] and "／" not in sk[k] or "<!-- 整形済み -->" in smd else tidy_skeleton(sk[k])), "ans": md2html(ans), "memo": md2html(memo)})
 KORD = {'必須Ⅰ': 0, '選択Ⅱ-1': 1, '選択Ⅱ-2': 2, '選択Ⅲ': 3}   # 試験の科目順に並べる
 items.sort(key=lambda x: (KORD[x['kind']], x['id']))
 with open(dst, 'w', encoding='utf-8') as f:
